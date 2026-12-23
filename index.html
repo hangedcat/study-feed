@@ -1,62 +1,41 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex">
-<title>Test page</title>
-<style>
-html,body{margin:0;height:100%;background:#000;color:#d4d4d8;font:16px/1.4 system-ui,sans-serif}
-#feed{height:calc(100dvh - 48px);overflow-y:scroll;scroll-snap-type:y mandatory;scrollbar-width:none;outline:0}
-.card{height:100%;scroll-snap-align:start;scroll-snap-stop:always;display:flex;justify-content:center}
-.card iframe{width:min(100%,calc((100dvh - 48px)*9/16));height:100%;border:0;display:block}
-#line{height:48px;display:flex;align-items:center;justify-content:center;font-size:14px}
-#start{position:fixed;inset:0;margin:auto;width:220px;height:56px;border:0;border-radius:8px;background:#e0244d;color:#fff;font:600 17px system-ui,sans-serif}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#000000">
+  <title>Study feed</title>
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="feed" tabindex="0"></div>
-<div id="line">Tap start, then swipe up through ten videos.</div>
-<button id="start">Start</button>
-<script>
-const P='https://www.tiktok.com', ids=['7480248521489272086','7236681008509226241','7294666090448211232','7490485707358735622','7216648122712247558','7545824314612813078','7361700969559641351','7234900087791422763','7498536552746781982','7480248521489272086'];
-const S=ids.map(()=>({tries:0})), heard=new Set(), visited=new Set(); let cur=-1, on=false;
-const cards=ids.map(()=>{const c=document.createElement('div');c.className='card';feed.append(c);return c});
-const send=(i,type)=>S[i].f&&S[i].f.contentWindow.postMessage({'x-tiktok-player':true,type},P);
-function mount(i){
-  if(i<0||i>=ids.length||S[i].f)return;
-  const f=document.createElement('iframe'); f.allow='autoplay; fullscreen; encrypted-media'; f.title='Video '+(i+1);
-  f.src=`${P}/player/v1/${ids[i]}?autoplay=1&rel=0&controls=0&loop=1`;
-  Object.assign(S[i],{f,ready:false,playing:false,muted:true,ct:0,born:performance.now(),tries:S[i].tries+1}); cards[i].append(f);
-}
-function unmount(i){if(S[i].f){S[i].f.remove();S[i].f=null;S[i].playing=false}}
-function go(i){
-  cur=i; visited.add(i);
-  S.forEach((s,j)=>{if(s.f&&Math.abs(j-i)>1)unmount(j);else if(s.f&&j!==i)send(j,'pause')});
-  mount(i); send(i,'play'); S[i].asked=0; if(S[i].playing)send(i,'unMute'); mount(i+1);
-}
-feed.addEventListener('scroll',()=>{if(!on)return;const i=Math.round(feed.scrollTop/feed.clientHeight);if(i!==cur)go(i)});
-setInterval(()=>S.forEach((s,i)=>{if(s.f&&!s.ready&&performance.now()-s.born>3000&&s.tries<3){unmount(i);mount(i)}}),250);
-addEventListener('message',e=>{
-  if(e.origin!==P||!e.data||!e.data.type)return; const i=S.findIndex(s=>s.f&&s.f.contentWindow===e.source); if(i<0)return;
-  const s=S[i],{type,value}=e.data;
-  if(type==='onPlayerReady')s.ready=true;
-  if(type==='onMute'){s.muted=value;if(value&&i===cur&&++s.asked<=3)send(i,'unMute')}
-  if(type==='onCurrentTime')s.ct=value.currentTime;
-  if(type==='onStateChange'){s.playing=value===1;if(value===1)send(i,i===cur?'unMute':'pause')}
-});
-setInterval(()=>{if(cur<0)return;const s=S[cur];if(s.playing&&!s.muted&&s.ct>.3)heard.add(cur);
-  line.textContent=`Video ${cur+1} of ${ids.length}: ${!s.ready?'loading':s.playing?'playing':'paused'}, sound ${s.muted?'off':'on'}. With sound so far: ${heard.size} of ${visited.size}`},250);
-start.onclick=()=>{on=true;start.remove();go(0);feed.focus({preventScroll:true})};
-if(matchMedia('(hover: hover) and (pointer: fine)').matches){
-  // With a mouse, one wheel step scrolls 100 px and the browser would snap back, so the page snaps itself, one card per push.
-  feed.style.scrollSnapType='none'; let card=0,moving=false,quiet;
-  const top=()=>card*feed.clientHeight, settle=()=>feed.scrollTo({top:top(),behavior:'smooth'});
-  feed.addEventListener('scroll',()=>{clearTimeout(quiet);const d=feed.scrollTop-top();
-    if(!moving&&Math.abs(d)>8){moving=true;card=Math.max(0,Math.min(ids.length-1,card+Math.sign(d)));settle()}
-    quiet=setTimeout(()=>{if(Math.abs(feed.scrollTop-top())>1)settle();else moving=false},120)});
-  addEventListener('blur',()=>setTimeout(()=>{if(document.activeElement&&document.activeElement.tagName==='IFRAME')feed.focus({preventScroll:true})}));
-}
-</script>
+  <div id="app" class="phone">
+    <section id="start-screen" class="screen-body" hidden></section>
+
+    <div id="feed-screen" class="feed-shell" hidden>
+      <header class="feed-top-quiet">
+        <div id="bar-status" class="bar-status" role="status" aria-live="polite"></div>
+        <button id="report-btn" type="button" class="quiet-icon-btn" aria-label="Report" title="Report">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M5 3.5v13M5 4.5h9l-1.5 3.2L14 11H5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+        <button id="settings-btn" type="button" class="quiet-icon-btn" aria-label="Settings" title="Settings">
+          <svg width="18" height="18" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3.5 6.5h13M3.5 13.5h13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="8" cy="6.5" r="2.2" fill="#0C0C0E" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="12.5" cy="13.5" r="2.2" fill="#0C0C0E" stroke="currentColor" stroke-width="1.6"/>
+          </svg>
+        </button>
+      </header>
+      <main id="feed" class="feed" tabindex="0" aria-label="Video feed"></main>
+    </div>
+
+    <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-heading">
+      <div id="settings-body" class="screen-body settings-screen"></div>
+    </dialog>
+  </div>
+  <script type="module" src="app.js"></script>
 </body>
 </html>
