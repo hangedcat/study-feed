@@ -288,6 +288,7 @@ function mountCardPlayer(card, isActive) {
     active: isActive,
     onReady() {
       card.ready = true;
+      if (cards[cur] === card) mountNextPlayer();
     },
     onStateChange(value) {
       card.playing = value === 1;
@@ -386,6 +387,12 @@ function noteShown(card) {
   save();
 }
 
+// The next video loads only once this one is ready: while TikTok refuses players, every load counts.
+function mountNextPlayer() {
+  const current = cards[cur], next = cards[cur + 1];
+  if (next && (!current.player || current.ready)) mountCardPlayer(next, false);
+}
+
 function refreshNextCard() {
   const current = cards[cur];
   if (!current) return;
@@ -402,7 +409,7 @@ function refreshNextCard() {
   const spec = nextCard(state, videos, funState, current.video?.id, below?.failedIds);
   // A card the user has already seen stays, so going up and down again shows the same videos.
   if (below && (below.entered || (below.type === spec.type && below.video?.id === spec.video?.id))) {
-    mountCardPlayer(below, false);
+    mountNextPlayer();
     return;
   }
 
@@ -410,7 +417,7 @@ function refreshNextCard() {
   const next = makeCardData(spec);
   cards.push(next);
   feedEl.append(buildCardElement(next));
-  mountCardPlayer(next, false);
+  mountNextPlayer();
 }
 
 function removeCardsAfter(index) {
